@@ -20,3 +20,20 @@ The first replay produces firing and resolved events and finishes with no active
 Each CSV row contains one event-time minute label and counts of total requests and failed requests. Counts are aggregated before division, avoiding averaging low- and high-traffic minutes equally. For a rule, both its short and long rolling burn rates must reach the threshold. Each rate divides observed error fraction by the permitted error fraction (one minus the target). The windows include minutes strictly greater than current-minute minus window-size. A minimum sample floor suppresses transitions where evidence is insufficient. Gaps are missing observations, not synthetic successes; the simulator evaluates only on observed rows. No traffic yields an unknown budget consumption fraction.
 
 Individual alert transitions, active rules, and the final rolling budget are returned as JSON. Rule thresholds are fixtures for exploration, not production defaults. Production integrations, live telemetry, and alert delivery are out of scope. This does not predict incidents or infer their cause.
+
+## Live local input
+
+Use a previously authorized aggregate exporter or any standard local pipe. It must emit a single CSV header followed by completed rows, and flush each line. Supply only counts, never customer or request-level data.
+
+```sh
+printf 'minute,requests,errors\n0,200,100\n1,200,0\n2,200,0\n3,200,0\n' |
+  python3 slo_replay.py - --stream
+
+python3 slo_replay.py recovered.csv --stream
+```
+
+Use the first line exactly as shown. The minute field is a nonnegative strictly increasing event-time index; an exporter may use integer UTC epoch minutes consistently. Requests and errors are nonnegative integer counts with errors no greater than requests. Supply one row per observed minute. Missing rows remain unknown and create no wall-clock triggers. An exporter can keep stdin open and flush each new row; a regular input file ends at EOF, rather than tailing future appends.
+
+The streaming CLI emits one JSON report per row, flushed immediately. The initial high-error demo row fires both rules; subsequent rows update rolling budgets and put transitions into each row's events array. Active rules are in active; reports do not repeat old transitions. The streaming engine retains only rolling window counts and active rules, not raw request details or historical transitions. With --fail-if-active the exit code is 1 if a rule remains active at EOF; invalid input stops with code 2 after any already-emitted reports. The monitor does not poll or contact live services or emit external alerts.
+
+To follow an existing authorized append-only file on Linux without changing its producer, use `tail -n +1 -f authorized-aggregates.csv | python3 slo_replay.py - --stream`. Start with one header; append complete sorted rows. Do not rotate or truncate the file midstream. An exporter pipe is preferable when the file rotates.
