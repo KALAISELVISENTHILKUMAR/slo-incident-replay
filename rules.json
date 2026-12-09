@@ -1,0 +1,4 @@
+[
+  {"name":"fast","short":3,"long":10,"burn":8,"min_requests":100},
+  {"name":"slow","short":10,"long":30,"burn":3,"min_requests":100}
+]
