@@ -1,5 +1,7 @@
 # SLO Incident Replay
 
+[Open the browser tool](https://kalaiselvisenthilkumar.github.io/slo-incident-replay/). Choose or paste authorized aggregate CSV to view rolling budgets and alert transitions. Runs on demand in the browser; no production telemetry is collected.
+
 Checks streamed SLO counters on GitHub Actions and detects unresolved alert states.
 
 ## Browser workbench
