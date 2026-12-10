@@ -1,0 +1,31 @@
+name: Streaming SLO checks
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out exact source revision
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - name: Run regression tests
+        run: python3 -B -m unittest discover -v
+      - name: Check decisions and show readable results
+        shell: bash
+        run: |
+          expect() { want="$1"; shift; actual=0; "$@" || actual=$?; if [ "$actual" -ne "$want" ]; then printf 'Expected exit %s, got %s\n' "$want" "$actual" >&2; return 1; fi; }
+          python3 -B slo_replay.py recovered.csv --stream --fail-if-active > "$RUNNER_TEMP/recovered.jsonl"
+          python3 -B generate.py --scenario active > "$RUNNER_TEMP/active.csv"
+          expect 1 python3 -B slo_replay.py "$RUNNER_TEMP/active.csv" --stream --fail-if-active > "$RUNNER_TEMP/active.jsonl"
+          printf '# Streaming SLO checks\n\n| Scenario | Outcome |\n|---|---|\n| Recovery trace | No active alerts at end |\n| Unresolved incident trace | Active alert detected |\n' >> "$GITHUB_STEP_SUMMARY"
+          if test -f ci-input/aggregates.csv; then
+            printf '\nEvaluating the committed aggregate counters.\n' >> "$GITHUB_STEP_SUMMARY"
+            python3 -B slo_replay.py ci-input/aggregates.csv --stream --fail-if-active >/dev/null
+          fi
