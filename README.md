@@ -2,6 +2,12 @@
 
 Checks streamed SLO counters on GitHub Actions and detects unresolved alert states.
 
+## Browser workbench
+
+The static workbench in `docs/` accepts a selected or pasted CSV and runs the stock rules as soon as you analyze the input. It shows unresolved alerts, rolling budget and a transition timeline, and exports JSON locally. It does not upload input or fetch metrics. Only authorized aggregate counts belong in the workbench. Optional custom rule files are a CLI feature.
+
+Preview from the repository root with `python3 -m http.server 8000 --bind 127.0.0.1 --directory docs`, then visit `http://127.0.0.1:8000/`. Run browser engine checks with `node --test tests/browser-engine.test.cjs`.
+
 ## Run online
 
 Open the [verified GitHub Actions run](https://github.com/KALAISELVISENTHILKUMAR/slo-incident-replay/actions/runs/48583263788) for the decision summary and 9 passing tests. This workflow runs on pushes to `main` or when started manually. It evaluates `ci-input/aggregates.csv`. Provide the CSV format documented below, with only authorized non-sensitive aggregate counts. This evaluates committed readings; it does not connect to a live metrics provider.
